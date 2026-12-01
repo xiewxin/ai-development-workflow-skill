@@ -7,8 +7,8 @@
 - 日期／主倉庫：{{INPUT:YYYY-MM-DD；倉庫識別}}
 - 設計狀態：{{INPUT:草擬｜已核准｜已取代}}
 - 需求來源／計畫／前版：{{INPUT:相對連結、tracker 識別字或無＋依據}}
-- 本文件回鏈：{{INPUT:已回鏈位置或缺口}}
-- 執行證據：[`execution.json`]({{INPUT:./execution.json}})；實際狀態與結果只由該檔案擁有
+- 本文件回鏈（有需求計畫包時）：{{INPUT:已回鏈位置或缺口}}
+- 執行證據（有執行紀錄時）：[`execution.json`]({{INPUT:./execution.json}})；實際狀態與結果只由該檔案擁有
 
 ## Provider 橋接
 
@@ -80,7 +80,7 @@
 
 ## 執行證據索引
 
-實際 Task 狀態、命令、測試結果、commit SHA、偏差與累計驗證只回填 [`execution.json`]({{INPUT:./execution.json}})。本文件保持核准時的測試設計，不複製動態結果。
+獨立設計尚無執行紀錄時略去本節。完整計畫包的實際 Task 狀態、命令、測試結果、commit SHA、偏差與累計驗證只回填 [`execution.json`]({{INPUT:./execution.json}})。本文件保持核准時的測試設計，不複製動態結果。
 
 ## 設計限制與未覆蓋風險
 
