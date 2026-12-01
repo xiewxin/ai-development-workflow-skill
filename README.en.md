@@ -21,6 +21,14 @@ An open-source Agent Skill for Codex and Claude Code, focused on executable requ
 
 AI collaboration metrics and local timing are disabled by default. They are enabled only when the user explicitly asks for them or the target repository requires them.
 
+### Starting with existing work
+
+| What you have | What to ask | What you get |
+| --- | --- | --- |
+| An MR to inspect | “Review this MR against its target branch.” | A read-only review and a list of findings. |
+| An MR to review and fix | “Review and fix this MR.” | The agent fixes confirmed issues within scope, runs relevant tests, and reviews the complete diff again. It pauses affected fixes for contract changes, scope expansion, destructive operations, or deviations from an approved plan. |
+| An existing Matt or Superpowers spec | “Use this spec for test design only.” | One `test-design.md` referencing the spec, with acceptance criteria, cases, assertions, and verification steps. The agent reuses a matching draft package if available. When you request the full workflow, it completes the package in the same unapproved draft directory and seeks approval. |
+
 ## Full Workflow
 
 This diagram covers full delivery. A request for planning, test design, or Git diff review alone runs only that selected mode.

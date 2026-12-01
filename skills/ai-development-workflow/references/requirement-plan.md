@@ -235,7 +235,7 @@
 docs/plans/YYYY-MM-DD-<topic>/
 ```
 
-`topic` 使用簡短、穩定的 kebab-case，不納入易變狀態或人名。目錄內產物、身份、核准與 worktree materialization 依[計畫包合同](plan-package.md)。不可覆蓋歷史計畫；同名時建立 `-v2`、`-v3`，並在新版本引用前一版與取代原因。舊平鋪路徑可讀但不自動移動、刪除或當成已核准計畫。
+`topic` 使用簡短、穩定的 kebab-case，不納入易變狀態或人名。目錄內產物、身份、核准與 worktree materialization 依[計畫包合同](plan-package.md)。草稿續用與同名目錄的版本選擇依[固定路徑與生命週期](plan-package.md#固定路徑與生命週期)；取代前版時引用原版本與取代原因。舊平鋪路徑可讀但不自動移動、刪除或當成已核准計畫。
 
 ## 狀態、核准與回填
 

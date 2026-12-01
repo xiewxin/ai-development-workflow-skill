@@ -18,11 +18,11 @@ docs/plans/YYYY-MM-DD-<topic>/
 └── tasks/                 # 條件式；預設不生成
 ```
 
-`topic` 使用簡短 kebab-case。同日同主題已存在時建立 `-v2`、`-v3` 新目錄，不覆蓋歷史包。`docs/plans/` 是 Git 忽略的過程產物，不得提交；公開 Skill、PR 與 release 不攜帶實際需求計畫包。
+`topic` 使用簡短 kebab-case。已有同一需求的未核准草稿時沿用原目錄。若草稿只有獨立的 `test-design.md`，進入完整流程時保留其案例與需求引用，在原處補齊其餘包內文件並送交整包核准。新建或改版時，若同名目錄屬於已核准的計畫、歷史版本或另一需求，保留原目錄，另建 `-v2`、`-v3`。`docs/plans/` 是 Git 忽略的過程產物，不得提交；公開 Skill、PR 與 release 不攜帶實際需求計畫包。
 
 生命週期分為：
 
-1. **草擬**：建立四份 Markdown 正式產物及兩份 JSON；`manifest.json` 尚未含核准雜湊，`execution.json` 為未開始。
+1. **草擬**：建立四份 Markdown 正式產物，依[核准清單範本](../assets/manifest-template.json)與[執行紀錄範本](../assets/execution-template.json)建立兩份 JSON。尚未計算摘要時，四個 `files.*.sha256` 與 `manifest_sha256` 保留範本的字串占位符 `{{INPUT:64-lowercase-hex}}`；執行狀態為 `not_started`。核准與最終化時依下方流程填入對應的實際摘要。
 2. **已核准、待最終化**：一次確認四份文件的 SHA-256 與 `execution_mode`、`worktree_policy`、`commit_policy`；按已核准條件機械派生 Task 後最終化 manifest。
 3. **執行中**：執行者先驗證外部核准紀錄、最終 manifest 與檔案雜湊，再以 `implementation.md` 為唯一執行入口，只把實際狀態寫入 `execution.json`。
 4. **已完成或已取代**：完成後保留證據；已核准內容變更需在新目錄退回草擬並重新核准，不覆寫既有核准身份。取代關係記在新包的來源引用與舊包的 execution 偏差紀錄。
