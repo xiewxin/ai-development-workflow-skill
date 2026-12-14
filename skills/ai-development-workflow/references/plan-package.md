@@ -63,6 +63,8 @@ docs/plans/YYYY-MM-DD-<topic>/
 
 ## 計畫身份與核准
 
+請使用者開工前，先在包外呈現包 ID、可供檢閱的正式文件與已列契約、各檔 SHA-256、來源基線、執行 ID 及三項策略。使用者對該版本明確表示「開始」即可作為此次核准。由協調者完成下列最終化、收據與領用步驟，首次寫入產品程式或測試前，在 execution 記錄基線及開始狀態。若使用者只看過分工或排期草稿，先補齊並一次呈現可核准版本；後續機械核對由協調者處理。
+
 `manifest.json` 的 `plan_package_id` 識別一個核准版本。首次建立時產生並保持不變；重新核准時使用新目錄與新的 plan_package_id，保留舊包原始位元組。核准與最終化順序：
 
 1. 確認四份正式 Markdown 已無未決策占位符，且相互引用可解析。
@@ -113,6 +115,8 @@ docs/plans/YYYY-MM-DD-<topic>/
 每個 commands 項目固定包含 `run_id`、`planned_run_id`、`workdir`、`actual`、`recorded_at`、`exit_code`、`result`；每個 tests 項目包含 `test_id`、`run_id`、`actual`、`recorded_at`、`evidence`、`status`。`run_id` 是單次觀測的唯一 ID，在全部 Task commands 與 cumulative_verification 中不得重複；RED、GREEN、重試或再次累計驗證分配不同 run_id，`planned_run_id` 指回測試設計的原始 RUN ID（非測試操作為 null）。test.run_id 必須引用同一 Task 內存在的觀測 run_id，不能懸空或用 planned_run_id 代替觀測。尚未執行的觀測值為 `null`，不得保留生成占位符。`cumulative_verification` 使用相同 commands 結構；`final_commit_sha` 記錄 final-local-commit 的 SHA，逐 Task SHA 留在該 Task。commit 成功後才讀取 Git SHA 並回填。`deviations` 每項記錄 `task_id`、`original_step`、`new_fact`、`impact`、`requires_reapproval` 與 `resolution`。JSON 只接受固定 schema 欄位；唯一可選頂層欄位 `ai_collaboration` 為字串陣列，保存已明確啟用的計量摘要與證據索引。觀測的可選欄位見下節；狀態值與型別依 JSON 範本及發布檢查的 schema 約束。
 
 ### 收尾與等待測試前對帳
+
+提測前從基線到最終 Diff 逐項核對改變的可觀察行為。若變更影響誰能取得資料或收到通知，從資格判定前輸入同一批候選人，比對變更前後的完整結果集合。新規則有命中與排除兩類時，樣本須涵蓋兩類；若新規則一律納入或一律排除，選入原先結果會改變的對象，斷言最終集合為全部候選人或空集合。依測試設計定位實際結果及待驗項；發現缺案時依計畫版本規則處理，再交付對應版本給測試。
 
 收尾、交接或回報「等待測試／聯調」前，唯一寫入者將最新可核對證據與 execution 的 Task、外部依賴、累計驗證及 `remaining_risks` 對帳。已解除的依賴不再寫成待交付；已執行的受控批次如實記錄環境、結果與證據，未執行的驗證仍保留。觀測依既有 schema 回填，不新增等待測試狀態值、第二份進度文件或回填到核准文件；尚未取得的證據列為缺口。
 

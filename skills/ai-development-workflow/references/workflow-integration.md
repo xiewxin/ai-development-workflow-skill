@@ -26,6 +26,8 @@ Provider profile 只能約束已出現在階段能力快照、且由通用編排
 ### Superpowers
 
 - 依 catalog 中實際提供的候選及其完整合同判斷可用能力，不因 Superpowers 已載入就自動選為需求級工作流所有者。
+- 分工與排期由原生規劃即可完成時直接交付。僅同時讀取兩份 Skill 不足以認定已調用 brainstorming。
+- 依本輪 `brainstorming` 的實際模式核對交接。可行性調查交回結論；若該模式只在對話交付簡短設計，可在使用者確認後接續其允許的步驟。若要求正式 spec、提交及 `writing-plans`，須整體核對授權及產物所有者。已有核准 spec 而只要求測試設計時，直接引用該版本，僅交付測試設計。
 - 候選合同若要求 brainstorming、test-driven-development、executing-plans、subagent-driven-development、requesting-code-review 或 verification-before-completion 等前置，必須完整履行；不允許獨立使用的能力不能拆出。
 - 核准計畫包的 `implementation.md` 是 executing-plans 與 subagent-driven-development 的直接輸入，不需要格式轉換；先依[計畫包相容性矩陣](plan-package.md#superpowers-相容性矩陣)判定整個能力包可用，再核對外部核准紀錄、`manifest.json` 最終收據與 execution、worktree、commit 策略。
 - Superpowers 只執行 `implementation.md` 的 Task，實際命令、測試、Task 狀態與 commit SHA 回填 `execution.json`。不得把本 Skill 變成程式碼執行器，也不得讓外部執行狀態反向改寫核准計畫。
