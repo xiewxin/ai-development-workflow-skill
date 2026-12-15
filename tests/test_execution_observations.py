@@ -47,6 +47,95 @@ class ExecutionObservationTest(unittest.TestCase):
         if not accepted:
             self.assertIn(f"[{error_kind} 欄位]", result.stdout)
 
+    def test_case_suffix_is_not_a_run_or_task_suffix(self):
+        for cid, ok in (("T-08a", True), ("T-123AB", True), ("T-1", False),
+                        ("T-01.1", False), ("T-01a2", False)):
+            with self.subTest(cid=cid):
+                self.test["test_id"] = cid
+                self.validate(self.execution, ok)
+        self.test["test_id"] = "T-01"
+        for record, key in ((self.command, "planned_run_id"), (self.command, "run_id"),
+                            (self.execution["tasks"][0], "task_id")):
+            original = record[key]
+            record[key] += "a"
+            self.validate(self.execution, False)
+            record[key] = original
+
+    def test_shared_handoff_summaries(self):
+        samples = json.loads((ROOT / "tests/fixtures/handoff.json").read_text(encoding="utf-8"))
+        for sample in samples["summaries"] + samples["counted_skips"]:
+            with self.subTest(result=sample["result"]):
+                self.command["result"] = sample["result"]
+                self.validate(self.execution, sample["accepted"])
+
+    def test_zero_exit_does_not_override_explicit_failure(self):
+        for record in (self.command, self.execution["cumulative_verification"][0]):
+            for summary in ("FAILED", "失敗", "failed: 1", "2 failed", "1 個失敗", "FAILURES!"):
+                with self.subTest(summary=summary, run=record["run_id"]):
+                    record["result"] = summary
+                    self.validate(self.execution, False)
+            record["result"] = "5 passed, 0 failed, Errors: 0"
+            self.validate(self.execution, True)
+
+    def test_contradictory_test_results_and_empty_suites(self):
+        for record, field, value in (
+            (self.test, "actual", "FAILED"), (self.test, "evidence", "1 failed"),
+            (self.command, "result", "No tests executed!"),
+            (self.execution["cumulative_verification"][0], "result", "no tests ran in 0.01s"),
+            (self.command, "result", "0 passed, 0 failed"),
+        ):
+            with self.subTest(field=field, value=value):
+                old = record[field]
+                record[field] = value
+                try:
+                    self.validate(self.execution, False)
+                finally:
+                    record[field] = old
+        self.test["actual"] = "預期失敗，實際符合預期"
+        self.validate(self.execution, True)
+        manual = self.manual_execution()
+        manual["cumulative_verification"][0]["evidence"] = "未執行"
+        self.validate(manual, False)
+
+    def test_skipped_cumulative_or_last_command_cannot_complete(self):
+        for records in (self.execution["cumulative_verification"], self.execution["tasks"][0]["commands"]):
+            with self.subTest(run=records[0]["run_id"]):
+                records.append({**self.command, "run_id": "RUN-04", "result": "1 passed, 1 skipped"})
+                self.validate(self.execution, False)
+                records.pop()
+                self.validate(self.execution, True)
+
+    def test_failed_retry_without_case_cannot_be_resolved_by_lint(self):
+        commands = self.execution["tasks"][0]["commands"]
+        commands.extend([
+            {**self.command, "run_id": "RUN-04", "result": "1 skipped"},
+            {**self.command, "run_id": "RUN-05", "actual": "lint", "planned_run_id": None},
+        ])
+        self.validate(self.execution, False)
+        commands[1]["workdir"] = "other"
+        self.validate(self.execution, True)
+        commands[1]["workdir"] = "."
+        commands.append({**self.command, "run_id": "RUN-06"})
+        self.execution["tasks"][0]["tests"].append({**self.test, "run_id": "RUN-06"})
+        self.validate(self.execution, True)
+
+    def test_mixed_summary_requires_matching_case_states(self):
+        self.execution.update(status="in_progress", finished_at=None, final_diff_review="not_run")
+        task = self.execution["tasks"][0]
+        task.update(status="in_progress", diff_review="not_run")
+        second = {**self.test, "test_id": "T-02"}
+        task["tests"].append(second)
+        self.command["result"] = "1 passed, 1 skipped"
+        self.validate(self.execution, False)
+        second["status"] = "skipped"
+        self.validate(self.execution, True)
+        self.command["result"] = "Skipped: 2"
+        self.validate(self.execution, False)
+        self.command["result"] = "2 passed, 1 skipped"
+        self.validate(self.execution, False)
+        task["tests"].append({**self.test, "test_id": "T-03"})
+        self.validate(self.execution, True)
+
     def test_passed_test_requires_its_own_successful_command(self):
         self.validate(self.execution, True)
         failed = copy.deepcopy(self.execution)

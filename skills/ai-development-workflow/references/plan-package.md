@@ -36,7 +36,7 @@ docs/plans/YYYY-MM-DD-<topic>/
 | 產物 | 唯一擁有內容 | 不擁有內容 |
 | --- | --- | --- |
 | `design.md` | 做什麼、為什麼、架構與資料流、介面、替代方案、設計風險、非目標 | 任務步驟、執行命令、實際結果 |
-| `delivery.md` | 目標、範圍、現況證據、`AC-*`、交付風險、文件處置、最終驗收 | 架構論證、逐步實作、詳細測試案例 |
+| `delivery.md` | [需求來源](requirement-plan.md#需求來源交接)、目標、範圍、現況證據、`AC-*`、交付風險、文件處置、最終驗收 | 架構論證、逐步實作、詳細測試案例 |
 | `implementation.md` | 可直接執行的任務、完整程式碼、精確路徑與命令、Expected、Interfaces、依賴、`AC-*／S-*／T-*` 映射 | 重述需求背景、設計替代方案、實際執行結果 |
 | `test-design.md` | 測試矩陣、邊界、資料、關鍵斷言、`T-*／D-*／RUN-*`、驗證命令 | 實作步驟、架構決策、實際執行狀態 |
 | `manifest.json` | 計畫包身份、核准狀態、四份正式文件 SHA-256、執行與授權策略 | 命令輸出、動態任務進度 |
@@ -106,11 +106,13 @@ docs/plans/YYYY-MM-DD-<topic>/
 
 ## execution.json 回填
 
-執行者在每個命令完成後立即記錄實際命令、工作目錄、時間、exit code 與結果摘要；測試另記 `T-*`／`RUN-*`、實際結果與證據。每個 Task 記錄狀態、實際變更檔案、Task Diff review 結果及 commit SHA；未 commit 時填 `null`，不可虛構。
+執行者在每個命令完成後立即記錄實際命令、工作目錄、時間、exit code 與結果摘要；測試另記 `T-*`／`RUN-*`、實際結果與證據。整組摘要有略過項目時，逐項標明未執行的情境，與摘要核對後再交接。若筆數無法對應，先保留差異，不推定全部通過。每個 Task 記錄狀態、實際變更檔案、Task Diff review 結果及 commit SHA；未 commit 時填 `null`，不可虛構。
 
 開始實作前確認 Git HEAD 等於已核准的 source_revision，再記錄為 `base_commit_sha`，並把既有 staged、unstaged、untracked 檔案清單記入首次命令證據；current-checkout 也遵守相同 revision 與重疊變更檢查。恢復同一次執行時允許已記錄的本地 Task commits，須核對基線祖先關係、完整 commit／Diff 鏈與外部 claimed 收據，不能套用首次執行的空白狀態。完整 Diff review 必須涵蓋此基線之後的已提交與未提交變更，另行檢查未追蹤的新檔案；不能只審查最後一次 commit 或目前未提交 Diff。
 
 發生偏差時先記錄原步驟、新事實、影響與是否需要重新核准。超出 allowed files、改變 AC、接口、方案、實作步驟或授權策略時停止並重新核准；純執行事實可記錄後繼續。命令失敗或需改命令時記錄失敗證據，再依核准計畫既有替代步驟處理；沒有已核准替代步驟時停止，不能只以「不改合同」自行放行。最終累計驗證、完整 Diff review 與剩餘風險也只寫入 `execution.json`，不回寫成核准計畫事實。
+
+測試情境 ID 使用 T- 加至少兩位數，可接英文字母區分子情境，例如 T-08a。Task 與執行 ID 使用 S- 或 RUN- 加至少兩位數，不加字母。交接時保留完整編號。
 
 每個 commands 項目固定包含 `run_id`、`planned_run_id`、`workdir`、`actual`、`recorded_at`、`exit_code`、`result`；每個 tests 項目包含 `test_id`、`run_id`、`actual`、`recorded_at`、`evidence`、`status`。`run_id` 是單次觀測的唯一 ID，在全部 Task commands 與 cumulative_verification 中不得重複；RED、GREEN、重試或再次累計驗證分配不同 run_id，`planned_run_id` 指回測試設計的原始 RUN ID（非測試操作為 null）。test.run_id 必須引用同一 Task 內存在的觀測 run_id，不能懸空或用 planned_run_id 代替觀測。尚未執行的觀測值為 `null`，不得保留生成占位符。`cumulative_verification` 使用相同 commands 結構；`final_commit_sha` 記錄 final-local-commit 的 SHA，逐 Task SHA 留在該 Task。commit 成功後才讀取 Git SHA 並回填。`deviations` 每項記錄 `task_id`、`original_step`、`new_fact`、`impact`、`requires_reapproval` 與 `resolution`。JSON 只接受固定 schema 欄位；唯一可選頂層欄位 `ai_collaboration` 為字串陣列，保存已明確啟用的計量摘要與證據索引。觀測的可選欄位見下節；狀態值與型別依 JSON 範本及發布檢查的 schema 約束。
 
@@ -142,7 +144,11 @@ docs/plans/YYYY-MM-DD-<topic>/
 }
 ```
 
-passed 測試必須關聯同一 Task 中成功的觀測：command 為 exit_code=0 且已執行，manual 為 result=passed、exit_code=null 且有證據。合法 RED 與失敗歷史仍保留；GREEN 應引用真正成功的新觀測，不能只改測試標籤。Task 最後觀測及 cumulative_verification 各驗證項最後觀測使用同一成功規則，所以純人工／混合驗收也可如實完成。`ai_collaboration` 是唯一可選頂層欄位；kind/evidence 是上述觀測的條件式欄位，不放到 tests 或頂層。這些規則不證明觀測真實，也不授權將既定自動化驗收改成人工以掩蓋失敗；方式變更仍遵守原計畫核准邊界。
+passed 測試必須關聯同一 Task 中成功的觀測：command 為 exit_code=0、已執行且結果摘要未明示失敗，manual 為 result=passed、exit_code=null 且有證據。當摘要明示未執行、零項測試或失敗（例如 `Tests: 0, Assertions: 0.` 或 `FAIL`），或逐例 actual、evidence 與 passed 矛盾，不能據此判定通過。commands.actual 記錄命令或操作，不當作測試結論。合法 RED 與失敗歷史仍保留；GREEN 應引用真正成功的新觀測，不能只改測試標籤。Task 最後觀測及 cumulative_verification 各驗證項最後觀測使用同一成功規則，所以純人工／混合驗收也可如實完成。`ai_collaboration` 是唯一可選頂層欄位；kind/evidence 是上述觀測的條件式欄位，不放到 tests 或頂層。這些規則不證明觀測真實，也不授權將既定自動化驗收改成人工以掩蓋失敗；方式變更仍遵守原計畫核准邊界。
+
+同一 Task、kind、workdir 及 planned_run_id 的重跑若失敗、略過或證據衝突，缺少本輪結果的舊通過情境須重新核實。保留歷史，取得同組對應情境的新通過紀錄後才恢復。其他目錄、其他驗證或尚未執行的命令不改寫該情境。將 not_run 的待執行命令與最後一次實測分列，保留逐例及累計驗證的失敗提示。沒有 planned_run_id 的 Task 命令各自獨立。
+
+測試略過數與業務預期跳過下游步驟分開判斷。有略過項目的整組結果可佐證數量一致且有逐例證據的通過項。Task 的最後觀測或累計驗證任一組的最後觀測仍有略過時，不得標記完成。保留已核實的逐例結果和待驗範圍。
 
 交接時明示當前 execution.json 的唯一寫入者與回收寫入責任的時點，不讓協調者與實作代理同時改寫同一檔案。委派回填時，brief 必須提供適用的完整欄位合同及可定位的 execution 範本，涵蓋 commands、tests 與 deviations 的欄位名、型別、ID／相對路徑格式及跨欄位關聯；只有空陣列或「回填結果」指示不足以構成輸出合同。驗證須對照既有 schema，不以只核對欄位名的自訂檢查冒充完整驗證。未委派寫入時，實作代理交回原始觀測及證據位置，由協調者依 schema 回填。`recorded_at` 表示實際記錄時刻；未即時採集的執行時間不得推算補造，須保留原始紀錄並明示缺口。修正 JSON 結構不代表補回缺失的歷史證據。
 
