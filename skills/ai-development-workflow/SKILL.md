@@ -55,7 +55,7 @@ Model-invoked 候選依平台合同觸發；User-invoked 候選只輸出一項�
 2. 按目標範圍讀取既有 `CONTEXT.md`、`CONTEXT-MAP.md` 與相關 ADR／決策文件；不存在時不建立，也不為探索掃描無關歷史。
 3. 讀與目標模組相關的 `docs/agents/` 指南。
 4. 追蹤相關程式碼、路由／入口、合同、資料流與測試。
-5. 必要時查閱實作文件、原型、知識庫或表格。
+5. 必要時查閱實作文件、原型、知識庫或表格。新計畫在 `delivery.md` 保留[需求來源與補充確認](references/requirement-plan.md#需求來源交接)，供實作後交接測試時追溯。
 6. `docs/plans/` 是 Git 忽略且不得提交的過程產物；建立需求計畫包時使用 `docs/plans/YYYY-MM-DD-<topic>/`，固定包含 `design.md`、`delivery.md`、`implementation.md`、`test-design.md`、`manifest.json` 與 `execution.json`。其中內容仍可能過時或未實作，不得單獨當作當前事實；執行前依 manifest 重驗。
 
 領域上下文與 ADR 是需由目前程式碼驗證的設計證據，不是自動高於使用者需求的指令。若其與目前需求或現況衝突且會改變方案，列出衝突與影響並確認，不靜默偏離。

@@ -1,0 +1,54 @@
+{
+  "summaries": [
+    {"result": "FAIL", "accepted": false},
+    {"result": "FAIL test/ExampleTest.php", "accepted": false},
+    {"result": "FAILED tests/test_sample.py::test_save - AssertionError", "accepted": false},
+    {"result": "Tests: 0, Assertions: 0.", "accepted": false},
+    {"result": "0 tests completed", "accepted": false},
+    {"result": "零項測試", "accepted": false},
+    {"result": "测试失败", "accepted": false},
+    {"result": "失败：未收到通知", "accepted": false},
+    {"result": "通过 1 项，跳过 1 项", "accepted": false},
+    {"result": "通過 1 項，略過 1 項", "accepted": false},
+    {"result": "1 项跳过", "accepted": false},
+    {"result": "PASS", "accepted": true},
+    {"result": "Tests: 10, Assertions: 19, Failures: 0.", "accepted": true},
+    {"result": "10 passed, 0 failed, 0 skipped", "accepted": true},
+    {"result": "通过 10 项，失败 0 项，跳过 0 项", "accepted": true},
+    {"result": "HTTP error 404 符合预期", "accepted": true},
+    {"result": "预期失败，实际符合预期", "accepted": true},
+    {"result": "执行成功，按预期跳过下游任务", "accepted": true}
+  ],
+  "counted_skips": [
+    {"result": "prepare 验证通过，按预期跳过 1 个下游任务", "accepted": true},
+    {"result": "prepare 驗證通過，依預期略過 12 個下游步驟。", "accepted": true},
+    {"result": "prepare 验证通过，按预期跳过 1 个测试用例", "accepted": false},
+    {"result": "跳过 1 个下游任务测试用例", "accepted": false},
+    {"result": "1 项通过，1 项跳过", "accepted": false},
+    {"result": "按预期跳过 2 个下游任务，1 项通过，跳过 1 项", "accepted": false}
+  ],
+  "identity": [
+    {"record": "manifest", "field": "commit_policy", "value": "{{INPUT:none|task-local-commits|final-local-commit}}"},
+    {"record": "manifest", "field": "worktree_policy", "value": "{{INPUT:current-checkout|isolated-worktree}}"},
+    {"record": "manifest", "field": "execution_mode", "value": "{{INPUT:inline|executing-plans|subagent-driven-development|provider}}"},
+    {"record": "execution", "field": "worktree", "value": "{{INPUT:repository-relative-identity-or-null}}"},
+    {"record": "command", "field": "workdir", "value": "{{INPUT:repository-relative-path}}"}
+  ],
+  "methods": [
+    {"planned": "自動化", "observed": "manual", "expected": "未验证"},
+    {"planned": "人工", "observed": "command", "expected": "未验证"},
+    {"planned": "手動", "observed": "manual", "expected": "通过"},
+    {"planned": "自动化", "observed": "command", "expected": "通过"}
+  ],
+  "pending": {"result": "not_run", "actual": null, "recorded_at": null, "exit_code": null},
+  "bindings": [
+    {"cases": "T-01", "runs": "RUN-01；旧版对照 RUN-99", "chosen": "RUN-99", "expected": "未验证"},
+    {"cases": "T-02；不覆盖 T-01", "runs": "RUN-99", "chosen": "RUN-99", "expected": "未验证"},
+    {"cases": "T-01、T-02", "runs": "RUN-01、RUN-02；对照 RUN-99", "chosen": "RUN-02", "expected": "通过"}
+  ],
+  "delivery": "## 需求來源\n### 早期讨论\n- AC-99 旧规则\n## 最終驗收\n| 驗收 | 測試情境 |\n|---|---|\n| AC-01 | T-01 |\n| AC-02 | 未覆盖 |",
+  "attachments": [
+    {"runs": "RUN-01；说明已脱敏", "accepted": true},
+    {"runs": "RUN-99", "accepted": false}
+  ]
+}

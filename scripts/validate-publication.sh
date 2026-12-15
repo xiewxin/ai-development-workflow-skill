@@ -602,7 +602,8 @@ def validate_plan_package_json() -> None:
         )
 
     def identifier(value: object, prefix: str) -> bool:
-        return isinstance(value, str) and re.fullmatch(prefix + r"-[0-9]{2,}", value) is not None
+        suffix = r"[A-Za-z]*" if prefix == "T" else ""
+        return isinstance(value, str) and re.fullmatch(prefix + r"-[0-9]{2,}" + suffix, value) is not None
 
     def relative_path(value: object) -> bool:
         return isinstance(value, str) and bool(value) and not (
@@ -812,10 +813,102 @@ def validate_plan_package_json() -> None:
                 latest[item["test_id"]] = item
             return all(item.get("status") == "passed" for item in latest.values())
 
-        def observation_passed(item: dict) -> bool:
+        # A wrapper may exit successfully while reporting a failed test suite.
+        PLAN_ONLY = re.compile(
+            r"^(?:(?:只|仅)(?:有|是|提供)?(?:测试)?计划|计划[执執]行|预期结果|待联调|not (?:run|executed|tested)\b)"
+            r"|(?:^|[，,；;。])\s*(?:本次测试|本次|测试|本项|实际|用例|当前)?(?:尚未|还未|未|待)"
+            r"(?:执行|執行|运行|運行|验证|驗證|测试|測試|实测|實測|开展)\s*(?=$|[，。；、,;：:.!！])",
+            re.I,
+        )
+        FAILED_COUNT = re.compile(
+            r"(?:失[败敗](?:[数數]|[项項][数數])?|错误数|錯誤數|\bfailures?\b|\berrors\b)\s*[:：=]?\s*[1-9]\d*"
+            r"|\b(?:error|failed)\b\s*[:：=]\s*[1-9]\d*"
+            r"|(?<!\d)[1-9]\d*\s*(?:[项項条條个個]失[败敗]|failed\b|failures?\b|errors?\b)"
+            r"|\b[1-9]\d*\s+(?:(?!passed\b|\d+\b)[\w.-]+\s+){1,5}(?:failures|errors)\b",
+            re.I,
+        )
+        NEGATIVE_STATUS = re.compile(
+            r"(?:fail(?:ed)?|failures?|errors?|blocked|skipped|(?:[测測][试試])?失[败敗]|未[执執]行|not_run)[!！。.]*",
+            re.I,
+        )
+        # Match runner verdicts at the start of a line, not expected business failures.
+        FAILURE_LINE = re.compile(
+            r"^\s*(?:FAIL(?:ED)?\s+\S+\.(?:php|py|[jt]sx?)(?:\b|::)"
+            r"|(?:[测測][试試])?失[败敗]\s*[:：]\s*(?!\s*\d)\S)",
+            re.I | re.M,
+        )
+        EMPTY_RUN = re.compile(
+            r"\bno tests? (?:ran|executed|collected|found)\b|\bran 0 tests?\b"
+            r"|\b0 tests? (?:ran|executed|collected|found|completed)\b|\btests?\s*[:=]\s*0\b"
+            r"|\b0 passed\b|\bpassed\s*[:=]\s*0\b|(?<!\d)[0零]\s*[项項个個]?\s*[测測][试試]",
+            re.I,
+        )
+        PARTIAL_RUN = re.compile(
+            # Ignore only the downstream action count. A later test skip still counts.
+            r"(?:未[执執]行|未[测測][试試]|尚未[运運]行|\bskipped\b|[跳略][过過]"
+            r"(?!\s*[:：=]?\s*\d+\s*[个個项項条條]?\s*下游(?:任[务務]|步[骤驟]|操作|[动動]作)\b))"
+            r"\s*[:：=]?\s*([1-9]\d*)"
+            r"|(?<!\d)([1-9]\d*)\s*(?:skipped\b|[项条个項條個]?(?:用例|测试|測試)?(?:未[执執]行|未[测測][试試]|尚未[运運]行|[跳略][过過]))",
+            re.I,
+        )
+        PASSED_COUNT = re.compile(
+            r"(?<!\d)(\d+)\s*(?:passed\b|[项項]?通[过過])|(?:\bpassed\s*[:=]|通[过過]\s*[:：=]?)\s*(\d+)", re.I
+        )
+
+        def clear_result(text: object, *, allow_partial: bool = False) -> bool:
+            if not text_value(text):
+                return False
+            text = text.strip()
+            return not (NEGATIVE_STATUS.fullmatch(text) or FAILURE_LINE.search(text) or FAILED_COUNT.search(text)
+                        or EMPTY_RUN.search(text) or PLAN_ONLY.search(text)
+                        or re.search(r"\bexit_code\s*[:=]\s*-?[1-9]\d*", text)
+                        or (not allow_partial and PARTIAL_RUN.search(text)))
+
+        def case_statuses(tests: list) -> dict:
+            by_run = {}
+            for test in tests:
+                if not isinstance(test, dict) or not isinstance(test.get("run_id"), str):
+                    continue
+                if isinstance(test.get("test_id"), str):
+                    by_run.setdefault(test["run_id"], {})[test["test_id"]] = test.get("status")
+            return by_run
+
+        def mixed_counts_match(observations: dict, by_run: dict) -> bool:
+            # A passed case cannot silently absorb an unaccounted skip in its run.
+            for run, cases in by_run.items():
+                summary = str(observations.get(run, {}).get("result", ""))
+                skips = PARTIAL_RUN.findall(summary)
+                if not skips or "passed" not in cases.values():
+                    continue
+                if {int(a or b) for a, b in skips} != {sum(v in ("skipped", "not_run") for v in cases.values())}:
+                    return False
+                passes = PASSED_COUNT.findall(summary)
+                if passes and {int(a or b) for a, b in passes} != {sum(v == "passed" for v in cases.values())}:
+                    return False
+            return True
+
+        def observation_passed(item: dict, *, per_case: bool = False) -> bool:
             if item.get("kind", "command") == "manual":
-                return item.get("result") == "passed" and item.get("exit_code") is None and text_value(item.get("evidence"))
-            return item.get("result") != "not_run" and item.get("exit_code") == 0
+                return item.get("result") == "passed" and item.get("exit_code") is None and clear_result(item.get("evidence"))
+            # Only a linked test has a matching per-case breakdown of skipped items.
+            return item.get("exit_code") == 0 and clear_result(item.get("result"), allow_partial=per_case)
+
+        def retries_resolved(observations: dict, by_run: dict) -> bool:
+            # A failed suite retry without case observations invalidates earlier passes
+            # in that group. Unrelated successes cannot restore them.
+            groups = {}
+            for run, record in observations.items():
+                group = (record.get("kind", "command"), record.get("planned_run_id"), record.get("workdir"))
+                if not all(isinstance(value, str) for value in group):
+                    continue
+                states = groups.setdefault(group, {})
+                if not observation_passed(record):
+                    for case in states:
+                        states[case] = False
+                for case, status in by_run.get(run, {}).items():
+                    if status == "passed":
+                        states[case] = True
+            return all(all(states.values()) for states in groups.values())
 
         def latest_cumulative_passed(items: object) -> bool:
             if not isinstance(items, list) or not items:
@@ -909,6 +1002,10 @@ def validate_plan_package_json() -> None:
                 tests = item.get("tests")
                 check(execution_path, isinstance(tests, list), "execution")
                 if isinstance(tests, list):
+                    statuses = case_statuses(tests)
+                    check(execution_path, mixed_counts_match(task_observations, statuses), "execution")
+                    if item.get("status") == "completed":
+                        check(execution_path, retries_resolved(task_observations, statuses), "execution")
                     for test in tests:
                         record = require_mapping_keys(execution_path, test, {"test_id", "run_id", "actual", "recorded_at", "evidence", "status"}, "execution 欄位")
                         if record is None:
@@ -921,7 +1018,8 @@ def validate_plan_package_json() -> None:
                         observation = task_observations.get(record.get("run_id")) if isinstance(record.get("run_id"), str) else None
                         check(execution_path, observation is not None, "execution")
                         if record.get("status") == "passed":
-                            check(execution_path, observation is not None and observation_passed(observation), "execution")
+                            check(execution_path, observation is not None and observation_passed(observation, per_case=True), "execution")
+                            check(execution_path, clear_result(record.get("actual")) and clear_result(record.get("evidence")), "execution")
                         check(execution_path, enum(record.get("status"), ("not_run", "passed", "failed", "blocked", "skipped")), "execution")
                         check(execution_path, timestamp(record.get("recorded_at")), "execution")
                         if record.get("status") == "not_run":

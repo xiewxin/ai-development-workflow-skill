@@ -13,6 +13,15 @@ class RequirementPlanningContractTest(unittest.TestCase):
         """讀取 Skill 內指定的 UTF-8 文件。"""
         return (SKILL_ROOT / relative).read_text(encoding="utf-8")
 
+    def test_new_plan_retains_traceable_sources_for_handoff(self) -> None:
+        delivery = self.read("assets/delivery-template.md")
+        for field in ("需求來源", "任務系統", "原型", "關聯文件", "補充確認", "差異"):
+            self.assertIn(field, delivery.split("## 目標與驗收")[0])
+        self.assertIn("./delivery.md", self.read("assets/test-design-template.md"))
+        guide = self.read("references/requirement-plan.md")
+        for term in ("delivery.md", "頁面", "敏感參數", "僅有對話", "不回填"):
+            self.assertIn(term, guide)
+
     def test_clarification_resolves_facts_before_asking_decisions(self) -> None:
         """可查事實應自行探索，必要決策才逐題確認。"""
         guide = self.read("references/requirement-plan.md")
