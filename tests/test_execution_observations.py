@@ -62,7 +62,7 @@ class ExecutionObservationTest(unittest.TestCase):
             record[key] = original
 
     def test_shared_handoff_summaries(self):
-        samples = json.loads((ROOT / "tests/fixtures/handoff.json").read_text())
+        samples = json.loads((ROOT / "tests/fixtures/handoff.json").read_text(encoding="utf-8"))
         for sample in samples["summaries"] + samples["counted_skips"]:
             with self.subTest(result=sample["result"]):
                 self.command["result"] = sample["result"]
