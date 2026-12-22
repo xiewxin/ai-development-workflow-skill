@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 
@@ -12,6 +13,16 @@ class ReviewContractTest(unittest.TestCase):
     def read(self, relative: str) -> str:
         """讀取 Skill 內指定的 UTF-8 文件。"""
         return (SKILL_ROOT / relative).read_text(encoding="utf-8")
+
+    def test_query_performance_checks_share_one_contract(self) -> None:
+        """規劃、實作與審查必須連到同一份可定位的查詢驗證規則。"""
+        anchor = "本機查詢效能驗證"
+        target = SKILL_ROOT / "references" / "test-design.md"
+        for entry in ("SKILL.md", "references/requirement-plan.md", "references/git-diff-review.md"):
+            with self.subTest(entry=entry):
+                links = re.findall(r"\]\(([^)#]+)#" + anchor + r"\)", self.read(entry))
+                self.assertEqual([(SKILL_ROOT / entry).parent / link for link in links], [target])
+        self.assertEqual(target.read_text(encoding="utf-8").splitlines().count("## " + anchor), 1)
 
     def test_review_uses_stable_ids_and_three_severities(self) -> None:
         """審查問題應使用穩定編號、三檔嚴重度與完整狀態。"""
