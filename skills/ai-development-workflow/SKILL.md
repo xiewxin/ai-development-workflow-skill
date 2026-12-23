@@ -84,6 +84,8 @@ Model-invoked 候選依平台合同觸發；User-invoked 候選只輸出一項�
 - 實作後依變更風險執行可重現的驗證，再審查完整 Diff；不把「看起來正確」當作通過。
 - 新增或修改資料庫查詢時，先依[本機查詢效能驗證](references/test-design.md#本機查詢效能驗證)判斷風險。涉及大量資料或高頻路徑時，實作前取得基準，交付前以實際查詢複驗。
 
+- 規劃時核對[文件密度](references/requirement-plan.md#文件密度檔位)與[切片依賴](references/requirement-plan.md#實作切片與-wide-refactor)。恢復前核對[計畫身份](references/plan-package.md#計畫身份與核准)，遇偏差依[執行紀錄](references/plan-package.md#executionjson-回填)處理。規劃時與驗證後依[文件改動](references/requirement-plan.md#文件改動)檢查知識更新。
+
 ## 語言選擇規則
 
 - 互動語言跟隨使用者目前使用的語言；使用者明確指定時以指定語言為準。
