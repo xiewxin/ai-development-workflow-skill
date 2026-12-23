@@ -62,7 +62,7 @@ class ReviewContractTest(unittest.TestCase):
         for expected in (
             "## 雙軸獨立取證",
             "先各自形成候選證據",
-            "不要求子代理",
+            "預設派發兩個獨立 Reviewer",
             "單一 `REV-*` 清單",
             "同一根因同時被兩軸發現時合併一項",
             "任一軸沒有 finding 不是跳過另一軸的理由",
@@ -105,6 +105,51 @@ class ReviewContractTest(unittest.TestCase):
         self.assertIn("計畫狀態退回草擬", guide)
         self.assertIn("停止受影響實作", guide)
         self.assertIn("不得先污染正式章節", guide)
+
+    def test_review_assignment_and_fallback(self) -> None:
+        review = self.read("references/git-diff-review.md")
+        axes = review.split("## 雙軸獨立取證", 1)[1].split("\n## ", 1)[0]
+        for rule in ("全新上下文", "唯讀並行", "同一版本", "主代理自審",
+                     "不自動增加第三人", "循序派發", "不得宣稱完成雙人獨立審查"):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, axes)
+        self.assertNotIn("不要求子代理", axes)
+        for rule in ("兩軸共用的准入條件", "明確依據", "本次範圍", "實際影響",
+                     "具體證據", "核對反證", "行動方向", "不得在第一項停止",
+                     "允許零項", "本次應做卻遺漏", "待確認", "覆蓋限制"):
+            with self.subTest(admission=rule):
+                self.assertIn(rule, axes)
+        self.assertIn("依審查指南派發", self.read("SKILL.md"))
+        scenarios = (ROOT / "tests/scenarios.md").read_text(encoding="utf-8")
+        self.assertIn("V1 分工與降級", scenarios)
+
+    def test_review_decisions_and_budget(self) -> None:
+        review = self.read("references/git-diff-review.md")
+        for heading, rules in (
+            ("多來源審查", ("拒絕理由", "低等級不自動修復", "最小充分修復")),
+            ("修復後驗證", ("一次集中修復", "兩個全新", "完整 Diff",
+                           "不自動進入第三輪", "不得宣稱通過")),
+            ("複審輸出", ("首輪遺漏", "修復引入", "資訊變化", "原因未明", "簡短摘要")),
+        ):
+            section = review.split("## " + heading, 1)[1].split("\n## ", 1)[0]
+            for rule in rules:
+                with self.subTest(heading=heading, rule=rule):
+                    self.assertIn(rule, section)
+        summary = review.split("## 複審輸出", 1)[1].split("\n## ", 1)[0]
+        for legacy in ("過度設計建議的排除數", "人工介入次數"):
+            self.assertNotIn(legacy, summary)
+        output = review.split("## 輸出順序", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("未發現需要修正的明確問題", output)
+        self.assertIn("關鍵驗收未驗", output)
+        self.assertIn("首行只給一次簡短結論", output)
+        self.assertIn("問題（高至低）→ 待確認事項 → 驗證限制與剩餘風險", output)
+        self.assertNotIn("背景偏差 → 簡短總結", output)
+        self.assertIn("不重複總結", output)
+        for path, rule in (("README.md", "一次集中修復"),
+                           ("README.en.md", "one batch of fixes"),
+                           ("tests/scenarios.md", "V1 修復與停止")):
+            with self.subTest(path=path):
+                self.assertIn(rule, (ROOT / path).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

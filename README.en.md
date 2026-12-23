@@ -115,7 +115,7 @@ If you need my input or approval, tell me the next step. Do not commit.
 
 - **Requirement planning**: Define goals, boundaries, impact, reuse, risks, implementation slices, and acceptance criteria. Existing relevant domain context and ADRs are read when present, but never created just to satisfy the workflow.
 - **Test design**: Cover applicable success, boundary, failure, and regression scenarios, then map them to automated and manual verification.
-- **Git diff review**: Independently inspect Spec/scope compliance and Standards/engineering quality, then verify and deduplicate findings into stable `REV-*` IDs with high, medium, or low severity.
+- **Git diff review**: Independently inspect Spec/scope compliance and Standards/engineering quality, then verify and deduplicate findings into stable `REV-*` IDs with high, medium, or low severity. Two independent reviewers split the work by default. The lead may review comments, formatting or display text alone if all changes are demonstrably nonfunctional and preserve meaning. It covers and discloses any review limitations. Reviewers finish all applicable checks and may report no findings. State the verdict once at the start, followed by findings, open questions, verification limits and remaining risks as applicable. Low severity findings do not trigger automatic fixes. With authorization, the agent applies at most one batch of fixes. Fresh reviewers then check the entire diff once and report any remaining issues.
 - **Full workflow** starts with a plan, test design and any required interface contracts. Once the user approves the package, the agent implements the change, verifies it, records the evidence and reviews the complete diff.
 
 AI collaboration metrics and local timing are disabled by default. They are enabled only when the user explicitly asks for them or the target repository requires them.
@@ -125,7 +125,7 @@ AI collaboration metrics and local timing are disabled by default. They are enab
 | What you have | What to ask | What you get |
 | --- | --- | --- |
 | An MR to inspect | “Review this MR against its target branch.” | A read-only review and a list of findings. |
-| An MR to review and fix | “Review and fix this MR.” | The agent fixes confirmed issues within scope, runs relevant tests, and reviews the complete diff again. It pauses affected fixes for contract changes, scope expansion, destructive operations, or deviations from an approved plan. |
+| An MR to review and fix | “Review and fix this MR.” | By default the agent fixes confirmed high and medium severity issues within scope, runs relevant tests, and reviews the complete diff again. It pauses affected fixes for contract changes, scope expansion, destructive operations, or deviations from an approved plan. |
 | A staffing question | “Two engineers, one with a day available. Help us split the work.” | Get responsibilities, dependencies, and open decisions. When implementation is requested, confirm which plan version is ready for approval. |
 | An existing Matt or Superpowers spec | “Use this spec for test design only.” | One `test-design.md` referencing the spec, with acceptance criteria, cases, assertions, and verification steps. The agent reuses a matching draft package if available. When you request the full workflow, it completes the package in the same unapproved draft directory and seeks approval. |
 
