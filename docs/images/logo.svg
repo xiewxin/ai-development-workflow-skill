@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="64" height="64" role="img">
+  <title>AI Development Workflow</title>
+  <rect width="60" height="60" rx="15" fill="#0a7668"/>
+  <g fill="none" stroke="white" stroke-width="4">
+    <path d="M13 13V47M13 36Q13 26 27 26T44 12"/>
+    <g fill="#0a7668" stroke-width="3.4">
+      <circle cx="13" cy="12" r="5.2"/>
+      <circle cx="44" cy="11" r="5.2"/>
+      <circle cx="13" cy="47" r="5.2"/>
+    </g>
+    <path d="M29 42l7 7 14-16" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

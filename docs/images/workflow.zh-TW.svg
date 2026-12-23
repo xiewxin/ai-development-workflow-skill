@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 700" width="760" height="700" text-anchor="middle" role="img" aria-label="完整研發流程">
+  <title>確認需求、核准計畫、依序實作、驗證與複審。修復後重驗，範圍變更須重新核准。</title>
+  <style>
+    text { font: 600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', sans-serif; fill: #1f2730; }
+    .small, .good, .warn { font-size: 14px; font-weight: 500; fill: #59636e; }
+    .warn { fill: #925700; font-weight: 600; }
+    .good, .fill-teal { fill: #096655; }
+    g rect, .decision { stroke: #7d8b9c; fill: white; stroke-width: 1.35; }
+    .blue rect { fill: #eaf4ff; stroke: #5695d2; }
+    .ok rect { fill: #e9f8f1; stroke: #8ebda9; }
+    .gate rect, .decision { fill: #fff6de; stroke: #d89433; }
+    .arrow { stroke-width: 1.85; fill: none; }
+    .line { stroke: #7d8b9c; }
+    .amber { stroke: #925700; }
+    .teal { stroke: #096655; }
+    .fill-line { fill: #7d8b9c; }
+    .fill-amber { fill: #925700; }
+  </style>
+  <rect width="100%" height="100%" rx="12" fill="#f6f8fa"/>
+  <defs>
+    <marker id="flowline" markerWidth="7" markerHeight="7" refX="5.8" refY="3.5" orient="auto">
+      <path class="fill-line" d="M0 0L6 3.5 0 7Z"/>
+    </marker>
+    <marker id="flowamber" markerWidth="7" markerHeight="7" refX="5.8" refY="3.5" orient="auto">
+      <path class="fill-amber" d="M0 0L6 3.5 0 7Z"/>
+    </marker>
+    <marker id="flowteal" markerWidth="7" markerHeight="7" refX="5.8" refY="3.5" orient="auto">
+      <path class="fill-teal" d="M0 0L6 3.5 0 7Z"/>
+    </marker>
+  </defs>
+  <path d="M380 77 V109" class="arrow line" marker-end="url(#flowline)"/>
+  <path d="M380 168 V200" class="arrow line" marker-end="url(#flowline)"/>
+  <path d="M380 259 V291" class="arrow line" marker-end="url(#flowline)"/>
+  <path d="M380 350 V382" class="arrow line" marker-end="url(#flowline)"/>
+  <path d="M380 441 V473" class="arrow line" marker-end="url(#flowline)"/>
+  <path d="M380 532V545" class="arrow line" marker-end="url(#flowline)"/>
+  <path d="M380 605V621" class="arrow teal" marker-end="url(#flowteal)"/>
+  <path d="M207 230 H129 Q116 230 116 217 V152 Q116 139 129 139 H206" stroke-dasharray="6 5" class="arrow amber" marker-end="url(#flowamber)"/>
+  <text class="warn" x="158" y="189">調整</text>
+  <path d="M286 575 H62 Q48 575 48 561 V108 Q48 94 62 94 H260 Q274 94 274 108" stroke-dasharray="6 5" class="arrow amber" marker-end="url(#flowamber)"/>
+  <text class="warn" x="124" y="462">計畫有變</text>
+  <text class="warn" x="124" y="482">重新核准</text>
+  <path d="M474 575 H673 Q689 575 689 559 V337 Q689 321 673 321 H554" stroke-dasharray="6 5" class="arrow amber" marker-end="url(#flowamber)"/>
+  <text class="warn" x="621" y="433">已授權修復</text>
+  <text class="warn" x="621" y="453">修正後重驗</text>
+  <g>
+    <rect x="207" y="19" width="346" height="58" rx="10"/>
+    <text x="380" y="45">確認需求與驗收範圍</text>
+    <text class="small" x="380" y="65">查閱程式碼與專案規範</text>
+  </g>
+  <g>
+    <rect x="207" y="110" width="346" height="58" rx="10"/>
+    <text x="380" y="136">準備計畫包</text>
+    <text class="small" x="380" y="156">設計、交付條件、實作步驟與測試</text>
+  </g>
+  <g class="gate">
+    <rect x="207" y="201" width="346" height="58" rx="10"/>
+    <text x="380" y="227">使用者核准計畫</text>
+    <text class="small" x="380" y="247">核對版本、工作區與提交策略</text>
+  </g>
+  <g class="blue">
+    <rect x="207" y="292" width="346" height="58" rx="10"/>
+    <text x="380" y="318">依序實作任務</text>
+    <text class="small" x="380" y="338">implementation.md</text>
+  </g>
+  <g class="blue">
+    <rect x="207" y="383" width="346" height="58" rx="10"/>
+    <text x="380" y="409">驗證並核對文件</text>
+    <text class="small" x="380" y="429">記錄結果至 execution.json</text>
+  </g>
+  <g>
+    <rect x="207" y="474" width="346" height="58" rx="10"/>
+    <text x="380" y="500">審查完整 Diff</text>
+    <text class="small" x="380" y="520">核對需求範圍與工程品質</text>
+  </g>
+  <g class="ok">
+    <rect x="207" y="622" width="346" height="58" rx="10"/>
+    <text x="380" y="648">交付結果與證據</text>
+    <text class="small" x="380" y="668">列出已驗證項目及剩餘風險</text>
+  </g>
+  <path class="decision" d="M380 545L474 575 380 605 286 575Z"/>
+  <text x="380" y="581">通過？</text>
+  <text class="good" x="426" y="617">是</text>
+</svg>
