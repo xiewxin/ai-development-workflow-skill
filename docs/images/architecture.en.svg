@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 558" width="760" height="558" text-anchor="middle" role="img" aria-label="Skill architecture">
+  <title>Codex or Claude Code uses built-in capabilities or approved external Skills and checks the evidence before delivery.</title>
+  <style>
+    text { font: 600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang TC', sans-serif; fill: #1f2730; }
+    .small, .good { font-size: 14px; font-weight: 500; fill: #59636e; }
+    .good, .fill-teal { fill: #096655; }
+    g rect { stroke: #7d8b9c; fill: white; stroke-width: 1.35; }
+    .blue rect { fill: #eaf4ff; stroke: #5695d2; }
+    .ok rect { fill: #e9f8f1; stroke: #8ebda9; }
+    .arrow { stroke-width: 1.85; fill: none; }
+    .line { stroke: #7d8b9c; }
+    .teal { stroke: #096655; }
+    .fill-line { fill: #7d8b9c; }
+  </style>
+  <rect width="100%" height="100%" rx="12" fill="#f6f8fa"/>
+  <defs>
+    <marker id="archline" markerWidth="7" markerHeight="7" refX="5.8" refY="3.5" orient="auto">
+      <path class="fill-line" d="M0 0L6 3.5 0 7Z"/>
+    </marker>
+    <marker id="archteal" markerWidth="7" markerHeight="7" refX="5.8" refY="3.5" orient="auto">
+      <path class="fill-teal" d="M0 0L6 3.5 0 7Z"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="204" y="18" width="352" height="58" rx="10"/>
+    <text x="380" y="44">Codex / Claude Code</text>
+    <text class="small" x="380" y="64">User request and project context</text>
+  </g>
+  <path d="M380 76V102" class="arrow line" marker-end="url(#archline)"/>
+  <g class="blue">
+    <rect x="169" y="103" width="422" height="58" rx="10"/>
+    <text x="380" y="129">AI Development Workflow</text>
+    <text class="small" x="380" y="149">Select mode, verify scope and permissions</text>
+  </g>
+  <path d="M380 161V181H192V222" class="arrow line" marker-end="url(#archline)"/>
+  <path d="M380 181H568V222" stroke-dasharray="6 5" class="arrow teal" marker-end="url(#archteal)"/>
+  <text class="small" x="122" y="207">Built-in path</text>
+  <text class="good" x="645" y="207">Optional path</text>
+  <g>
+    <rect x="31" y="223" width="322" height="58" rx="10"/>
+    <text x="192" y="249">Native capabilities</text>
+    <text class="small" x="192" y="269">Planning · Test design · Diff review</text>
+  </g>
+  <g class="ok">
+    <rect x="407" y="223" width="322" height="58" rx="10"/>
+    <text x="568" y="249">Check compatibility</text>
+    <text class="small" x="568" y="269">Permissions, ownership, side effects</text>
+  </g>
+  <path d="M192 281V322" class="arrow line" marker-end="url(#archline)"/>
+  <path d="M568 281V322" stroke-dasharray="6 5" class="arrow teal" marker-end="url(#archteal)"/>
+  <g>
+    <rect x="31" y="323" width="322" height="58" rx="10"/>
+    <text x="192" y="349">Run the selected mode</text>
+    <text class="small" x="192" y="369">Full workflow requires plan approval</text>
+  </g>
+  <g class="ok">
+    <rect x="407" y="323" width="322" height="58" rx="10"/>
+    <text x="568" y="349">External Skills</text>
+    <text class="small" x="568" y="369">Superpowers · agents-doc-maintainer</text>
+  </g>
+  <path d="M192 381V397H380V420" class="arrow line" marker-end="url(#archline)"/>
+  <path d="M568 381V397H380" stroke-dasharray="6 5" class="arrow teal" marker-end="url(#archteal)"/>
+  <g class="blue">
+    <rect x="155" y="421" width="450" height="58" rx="10"/>
+    <text x="380" y="447">Validate results and evidence</text>
+    <text class="small" x="380" y="467">One active writer per formal artifact</text>
+  </g>
+  <path d="M380 479V503" class="arrow line" marker-end="url(#archline)"/>
+  <text x="380" y="529">Deliver a plan, test design, review findings or verified changes</text>
+</svg>
