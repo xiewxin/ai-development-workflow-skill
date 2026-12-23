@@ -48,6 +48,8 @@ flowchart TD
 
 Missing approval or required input blocks execution. Approved formal documents remain immutable; results belong in `execution.json`. Changes to scope, interfaces, or implementation steps require a new package and approval. See the [plan-package contract](skills/ai-development-workflow/references/plan-package.md) for identity, workspace isolation, and recovery rules.
 
+Small fixes may use concise documents while retaining approval and verification. Resume the selected plan only after checking the execution identity and worktree. Authorized, independent read-only analysis may run in parallel. Implementation within one plan stays sequential. Check module documentation and indexes during planning and after verification. Scope changes require renewed approval. A second review does not commit changes.
+
 ## Requirement Planning Features
 
 Each new requirement uses `docs/plans/YYYY-MM-DD-<topic>/`:

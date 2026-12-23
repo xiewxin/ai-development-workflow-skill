@@ -80,6 +80,8 @@ docs/plans/YYYY-MM-DD-<topic>/
 
 恢復執行必須是同一 execution_id、同一 worktree 與同一動態 execution 紀錄，且最新狀態仍為 `claimed`；不得以新建 execution.json 重置進度。完成後追加 `completed`，取代時在舊包外部紀錄追加 `superseded` 並引用新包 ID，撤銷時追加 `revoked`；三者皆不得重用。舊 manifest 保持原始 approved 位元組，效力由最新外部狀態決定。重新 materialize 到另一 worktree、重跑已完成包或無法核對外部狀態時，需要新包與新核准，不得憑舊 digest 啟動。以上收據預設寫在目前對話；遠端狀態寫入同樣受明確授權限制。
 
+**恢復摘要**只讀指定計畫。依本節收據規則區分草稿待核准、可首次領用、可恢復或必須停止。恢復前逐項核對外部最新 claimed、包與檔案摘要、execution_id、原工作區、原始基線與提交鏈、實際差異、測試和前置任務證據。證據不一致時列出缺口並停止，不重設進度。回報已完成項與證據、下一個可做步驟和阻礙。明確要求繼續且核對通過才能寫入。不得掃描其他會話、自選最新目錄、重用終態收據或另建進度檔。
+
 ## Worktree materialization
 
 批准計畫可 materialize 到隔離 worktree，但不是一般目錄的無條件複製：
@@ -104,6 +106,12 @@ docs/plans/YYYY-MM-DD-<topic>/
 
 `derived_tasks` 必須是陣列。Task ID 使用 `S-` 加至少兩位數；ID 與 path 都不得重複；path 只能是與該 ID 完全相符的 `tasks/S-01.md` 形式，禁止絕對路徑、反斜線、空元件與 `..`。兩個 digest 都必須是 64 位小寫十六進位，父 digest 必須等於 manifest 中的 implementation SHA。來源與目標的 tasks 目錄及檔案均不得為符號連結；解析後必須仍位於該包內。派生內容須逐項對回父 Task 的步驟、AC、依賴與 allowed files；雜湊相等只能證明位元組相同，不能代替此內容對帳。
 
+派生 Task 不授予額外寫入權。單一 execution_id 只綁定一個工作區，同一計畫只允許一個實作寫入者依序工作。
+
+`execution.json` 預設由協調者回填，任一時刻只能有一位寫入者。若明確委派實作代理回填，須依[回填交接規則](#自動化與人工觀測)在 brief 中指定唯一寫入者及交還時點。委派期間僅該代理可寫入，交還後由協調者接手。
+
+獨立需求若同時寫入，各自使用已核准的計畫、執行身份與隔離 worktree，仍須通過[並行資格檢查](requirement-plan.md#實作切片與-wide-refactor)。不得將相依切片拆成多個計畫規避限制。整合前核對來源基線與完整差異，發現衝突先停。獲授權整合後重跑累計驗證與完整審查。
+
 ## execution.json 回填
 
 執行者在每個命令完成後立即記錄實際命令、工作目錄、時間、exit code 與結果摘要；測試另記 `T-*`／`RUN-*`、實際結果與證據。整組摘要有略過項目時，逐項標明未執行的情境，與摘要核對後再交接。若筆數無法對應，先保留差異，不推定全部通過。每個 Task 記錄狀態、實際變更檔案、Task Diff review 結果及 commit SHA；未 commit 時填 `null`，不可虛構。
@@ -115,6 +123,10 @@ docs/plans/YYYY-MM-DD-<topic>/
 測試情境 ID 使用 T- 加至少兩位數，可接英文字母區分子情境，例如 T-08a。Task 與執行 ID 使用 S- 或 RUN- 加至少兩位數，不加字母。交接時保留完整編號。
 
 每個 commands 項目固定包含 `run_id`、`planned_run_id`、`workdir`、`actual`、`recorded_at`、`exit_code`、`result`；每個 tests 項目包含 `test_id`、`run_id`、`actual`、`recorded_at`、`evidence`、`status`。`run_id` 是單次觀測的唯一 ID，在全部 Task commands 與 cumulative_verification 中不得重複；RED、GREEN、重試或再次累計驗證分配不同 run_id，`planned_run_id` 指回測試設計的原始 RUN ID（非測試操作為 null）。test.run_id 必須引用同一 Task 內存在的觀測 run_id，不能懸空或用 planned_run_id 代替觀測。尚未執行的觀測值為 `null`，不得保留生成占位符。`cumulative_verification` 使用相同 commands 結構；`final_commit_sha` 記錄 final-local-commit 的 SHA，逐 Task SHA 留在該 Task。commit 成功後才讀取 Git SHA 並回填。`deviations` 每項記錄 `task_id`、`original_step`、`new_fact`、`impact`、`requires_reapproval` 與 `resolution`。JSON 只接受固定 schema 欄位；唯一可選頂層欄位 `ai_collaboration` 為字串陣列，保存已明確啟用的計量摘要與證據索引。觀測的可選欄位見下節；狀態值與型別依 JSON 範本及發布檢查的 schema 約束。
+
+**計畫偏差判定**。先把每個變更區塊對回核准的 AC、Task、測試與允許檔案。只有原步驟留白的實作細節可自行決定，例如方法內局部命名、以證據確認等效且無新增副作用的既有函式調用。若已指定實作方式則遵照原步驟。同檔其他業務邏輯、計畫外檔案、未核准的共用方法修改、順手修復及推測性防禦均不在範圍。只提出發現，必要變更先停止並重批。推測性防禦另說明失效情境、機率依據或未知、實作與維護成本，取得同意後才納入。必要邊界校驗照常保留。
+
+只有已核准的替代 RUN 可在指定觸發條件成立時使用。先核對工作目錄、環境、覆蓋、斷言與通過標準等效，保留原始失敗與實際觀測。測試揭露行為錯誤時不得改跑較弱的案例。偏差寫入 deviations，交付時摘要原步驟、新事實、影響、處置與剩餘風險。
 
 ### 收尾與等待測試前對帳
 
@@ -210,3 +222,5 @@ Task brief 傳遞同一 operation、Schema 定位與影響該 Task 的精確值�
 implementation 的 Global Constraints 必須自含會影響執行的精確值（介面/schema、限制、允許路徑、source revision、執行與 commit 策略），引用只用於溯源，不能取代值。這些是正式來源的機械摘錄，核准前逐字對帳。SDD 控制者建立每個 brief 時，須把完整 Global Constraints、execution policy、Spec 及必要依賴介面與 Task 原文一併交付，並在派送前核對；只會抽取 `### Task` 區塊且無法攜帶上下文的版本不合格，不能宣稱可直接兼容。
 
 Provider 的 brief 提取結果須按 Markdown 標題層級核對邊界，不能只以「直到下一個 Task」判定結尾。最後一個 Task 後的 `Final cumulative verification` 等同級或更高層級章節仍由協調者擁有，不隨 Task 派發給實作代理。保留原始提取結果供查證；允許把目標 Task 與上述必要上下文機械組合為暫存 brief，並記錄來源位置及內容對帳。這不改寫正式計畫或新增 Task；無法可靠區分內容所有權時停止交接。
+
+核准前以實際版本檢查整條執行與審查路徑。若只比較 BASE 與 HEAD 的工具看不到未提交修改，不能以空差異放行，也不得為工具補做 commit。若強制提交、自行改寫計畫、限制派工或必要能力包與策略不合，排除不相容選項並提出原生 inline。核准後改模式仍須重新核准。
