@@ -146,6 +146,8 @@ User-invoked 候選不能由模型代替使用者調用。入選後只輸出一�
 
 ## 能力執行生命週期
 
+外部執行者以委派清單為上限。遇清單外變更先停相關項並交還協調者依[計畫偏差判定](plan-package.md#計畫偏差判定)處理，不能自行套用 B 類或擴張唯讀權限。
+
 - 主動發現候選先依 `observed → qualified → selected` 推進。
 - Model-invoked 入選者接續 `invoked → returned → consumed`。
 - User-invoked 入選者接續 `handoff_pending → returned → consumed`。

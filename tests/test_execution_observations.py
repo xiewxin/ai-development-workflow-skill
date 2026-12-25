@@ -1,6 +1,7 @@
 """Exercise execution identity, command/test consistency and manual evidence."""
 import copy
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -37,6 +38,261 @@ class ExecutionObservationTest(unittest.TestCase):
         self.execution["tasks"][0].update(status="completed", changed_files=["src/example.py"],
                                           diff_review="passed", commands=[self.command], tests=[self.test])
         self.execution["cumulative_verification"] = [{**self.command, "run_id": "RUN-03"}]
+
+
+    def test_actual_execution_identifiers(self):
+        for value, ok in (("RUN-01", True), ("QA-FINAL", True), ("REV012-SUITE-REPEAT", True),
+                          ("A"*64, True), ("RUN-X", False), ("RUN-1", False),
+                          ("QA--T", False), ("qa", False), ("A"*65, False)):
+            with self.subTest(value=value):
+                self.command["run_id"] = self.test["run_id"] = value
+                self.validate(self.execution, ok)
+                self.command["run_id"] = self.test["run_id"] = "RUN-01"
+                final = self.execution["cumulative_verification"][0]
+                final["run_id"] = value if value != "RUN-01" else "RUN-03"
+                self.validate(self.execution, ok)
+                final["run_id"] = "RUN-03"
+        self.command["planned_run_id"] = "QA-FINAL"
+        self.validate(self.execution, False)
+
+    def test_real_package_cli(self):
+        from hashlib import sha256
+        import sys
+        root = self.skill.parent / "plan"
+        root.mkdir()
+        script = self.skill / "scripts/validate_execution.py"
+        self.assertTrue(script.is_file(), "missing read-only CLI")
+        table = "# Cases\n\n## 交付測試清單\n\n| 情境 ID | 驗證類型 | 執行 ID／方式 | 交付阻斷標準 | Task ID |\n| --- | --- | --- | --- | --- |\n"
+        first = "| T-01 | 自動化 | RUN-01 | 必要 | S-01 |\n"
+        second = "| T-02 | 自動化 | RUN-02 | 必要 | S-02 |\n"
+        self.test["evidence"] = "report#RUN-01/T-01"
+        base = copy.deepcopy(self.execution)
+        final = base["cumulative_verification"][0]
+        final["planned_run_id"] = "RUN-03"
+
+        def check(code, data=base, design=table+first, args=(), bad="", file=False, contains=(),
+                  pipe="utf-8", absent=(), manifest_fields=None):
+            with self.subTest(code=code, bad=bad, args=args, index=check.count):
+                check.count += 1
+                def write(name, raw):
+                    (root/name).write_bytes(raw)
+                    return sha256(raw).hexdigest()
+                for name, meta in self.manifest["files"].items():
+                    meta["sha256"] = write(name, (design if name=="test-design.md" else name).encode())
+                manifest = dict(self.manifest, **(manifest_fields or {}))
+                digest = write("manifest.json", json.dumps(manifest).encode())
+                write("execution.json", json.dumps(dict(data, manifest_sha256=digest)).encode())
+                if bad == "key":
+                    write("execution.json", b'{"private":1,"private":2}')
+                if bad == "syntax":
+                    write("execution.json", b'{"private":')
+                if bad in ("design.md", "manifest.json"):
+                    with (root/bad).open("ab") as stream:
+                        stream.write(b" ")
+                if bad == "link":
+                    (root/"design.md").unlink()
+                    (root/"design.md").symlink_to(root/"delivery.md")
+                def snapshot():
+                    return {p.name: p.read_bytes() for p in root.iterdir()}
+                before = snapshot()
+                result = subprocess.run([sys.executable, "-B", str(script),
+                                         str(root/"execution.json" if file else root), *args],
+                                        capture_output=True, encoding="utf-8",
+                                        env=dict(os.environ, PYTHONIOENCODING=pipe))
+                self.assertEqual(before, snapshot())
+                self.assertEqual(result.returncode, code, result.stdout+result.stderr)
+                self.assertTrue(result.stdout.startswith(("OK","INVALID","INCOMPLETE")[code]))
+                self.assertNotIn("Traceback", result.stderr)
+                for fragment in contains:
+                    self.assertIn(fragment, result.stdout)
+                for fragment in absent:
+                    self.assertNotIn(fragment, result.stdout)
+                self.assertNotIn("private", result.stdout+result.stderr)
+        check.count = 0
+        # REV-006: localize the failing field, never a valid sibling or raw value.
+        for field, sibling in (("actual", "evidence"), ("evidence", "actual")):
+            for value in ("FAIL", ""):
+                data = copy.deepcopy(base)
+                data["tasks"][0]["tests"][0][field] = value
+                check(1, data, contains=(f"tasks[0].tests[0].{field}",),
+                      absent=(f"tests[0].{sibling}",))
+        data = copy.deepcopy(base)
+        data["tasks"][0]["tests"][0].update(actual="FAIL", evidence="FAIL")
+        check(1, data, contains=("tests[0].actual", "tests[0].evidence"))
+        for field, value in (("schema_version", 2), ("execution_id", "private"),
+                             ("plan_package_id", "private"), ("base_commit_sha", "d"*40),
+                             ("worktree", "/private"), ("final_commit_sha", "e"*40),
+                             ("finished_at", None), ("final_diff_review", "failed")):
+            check(1, dict(base, **{field: value}), contains=("execution.json", field))
+        for field, value in (("schema_version", 2), ("source_revision", "private"),
+                             ("commit_policy", "private"), ("approved_at", None)):
+            check(1, manifest_fields={field: value}, contains=("manifest.json", field))
+        check(1, manifest_fields={"approved_at": "2026-01-01T00:01:30Z"},
+              contains=("approved_at", "finalized_at"))
+        check(1, manifest_fields={"contract_files": {"contracts/private.md":
+                  {"algorithm": "sha256", "sha256": "private"}}},
+              contains=("contract_files[0].sha256",))
+        check(1, manifest_fields={"derived_tasks": [{}]}, contains=("derived_tasks[0]", "task_id"))
+        for field, value in (("commit_sha", "d"*40), ("diff_review", "failed"),
+                             ("changed_files", ["/private"])):
+            data = copy.deepcopy(base)
+            data["tasks"][0][field] = value
+            check(1, data, contains=(f"tasks[0].{field}",))
+        for collection in ("commands", "cumulative_verification"):
+            path = ("tasks[0]." if collection == "commands" else "") + collection + "[0]."
+            for field, value in (("actual", None), ("recorded_at", None), ("workdir", "/private"),
+                                 ("exit_code", None), ("exit_code", 1), ("result", "FAIL")):
+                data = copy.deepcopy(base)
+                parent = data["tasks"][0] if collection == "commands" else data
+                parent[collection][0][field] = value
+                check(1, data, contains=(path+field,))
+            data = copy.deepcopy(base)
+            parent = data["tasks"][0] if collection == "commands" else data
+            parent[collection][0].update(kind="manual", exit_code=None, evidence="FAIL")
+            check(1, data, contains=(path+"evidence",), absent=(path+"exit_code",))
+        deviation = dict(task_id="S-01", original_step="a", new_fact="b", impact="c",
+                         requires_reapproval=False, resolution="d")
+        check(1, dict(base, deviations=[deviation, dict(deviation, impact="")]),
+              contains=("deviations[1].impact",), absent=("deviations[0]",))
+        check(1, dict(base, remaining_risks=["ok", ""]), contains=("remaining_risks[1]",))
+        check(1, dict(base, ai_collaboration=[""]), contains=("ai_collaboration[0]",))
+        # A manual observation needs a source as well as its run suffix.
+        manual = copy.deepcopy(base)
+        record = manual["tasks"][0]["commands"][0]
+        record.update(kind="manual", exit_code=None, evidence="checklist#RUN-01")
+        manual_plan = table + first.replace("自動化", "手動")
+        check(0, manual, manual_plan)
+        record.update(evidence="#RUN-01")
+        check(2, manual, manual_plan)
+        # Count checks must use the same grammar as the status check.
+        counts = copy.deepcopy(base)
+        counts["tasks"][0]["commands"][0]["result"] = "2 passed, 00 failed, 00 skipped"
+        check(2, counts)
+        check(2, design=table + first + first)
+        check(2, design="# Old\n\n## 歷史\n\n" + table + first)
+        check(2, design=table + first + "\n## 交付測試清單\n")
+        check(2, design=table + first + "| T-02 | 自動化 | RUN-01 | 必要 | S-01 |\n")
+        for field, value in (("planned_run_id", None), ("run_id", "RUN-03")):
+            data = copy.deepcopy(base)
+            data["tasks"][0]["commands"][0][field] = value
+            check(1, data)
+        delayed = copy.deepcopy(base)
+        delayed["tasks"][0]["tests"][0]["recorded_at"] = "2026-01-02T00:00:00Z"
+        check(0, delayed)
+        # A locator is structured data: run names and paths are not runner output.
+        for rid in ("QA-1FAILED", "QA-1ERROR"):
+            for manual_mode in (False, True):
+                data = copy.deepcopy(base)
+                task = data["tasks"][0]
+                task["commands"][0].update(run_id=rid)
+                task["tests"][0].update(run_id=rid, evidence=f"report#{rid}/T-01")
+                if manual_mode:
+                    task["commands"][0].update(kind="manual", exit_code=None, evidence=f"report#{rid}")
+                    data["cumulative_verification"][0].update(
+                        kind="manual", run_id=rid+"-ALL", exit_code=None, evidence=f"report#{rid}-ALL")
+                check(0, data, manual_plan if manual_mode else table+first)
+        for source in ("/report", "/", "../report", ".", "a/../b", "a//b"):
+            data = copy.deepcopy(base)
+            data["tasks"][0]["tests"][0]["evidence"] = source + "#RUN-01/T-01"
+            check(2, data)
+        data = copy.deepcopy(base)
+        data["tasks"][0]["tests"][0]["test_id"] = "T-0"
+        check(1, data, contains=(".tests[0].test_id",))
+        # No plan ID: Task operations are independent. Cumulative retries use actual.
+        for cumulative in (False, True):
+            data = copy.deepcopy(base)
+            records = data["cumulative_verification"] if cumulative else data["tasks"][0]["commands"]
+            op = dict(self.command, planned_run_id=None, actual="operation")
+            records[:0] = [dict(op, run_id="OP-A", result="failed", exit_code=1),
+                           dict(op, run_id="OP-B")]
+            check(0 if cumulative else 2, data)
+            data.update(status="in_progress", finished_at=None)
+            if not cumulative:
+                data["tasks"][0].update(status="in_progress", diff_review="not_run")
+            for kind in ("command", "manual"):
+                records[:] = [dict(self.command, run_id="RED", result="failed", exit_code=1),
+                              dict(self.command, run_id="WAIT", kind=kind, result="not_run",
+                                   actual=None, recorded_at=None, exit_code=None)]
+                if not cumulative:
+                    data["tasks"][0]["tests"] = []
+                else:
+                    for r in records:
+                        r["planned_run_id"] = "RUN-03"
+                check(2, data, contains=("RED", "WAIT"))
+                if kind == "manual":
+                    records[-1]["evidence"] = None
+                    check(2, data, contains=("RED", "WAIT"))
+        # The complete three-counter format has one numeric interpretation.
+        for failed, skipped, code in (("01", "0", 1), ("0", "01", 1), ("00", "00", 0)):
+            summary = f"1 passed, {failed} failed, {skipped} skipped"
+            for where in ("history", "task", "cumulative"):
+                data = copy.deepcopy(base)
+                task = data["tasks"][0]
+                if where == "history":
+                    task["commands"].insert(0, dict(self.command, run_id="OLD", result=summary))
+                    task["tests"].insert(0, dict(self.test, run_id="OLD", evidence="report#OLD/T-01"))
+                elif where == "task":
+                    task["commands"][0]["result"] = summary
+                else:
+                    data["cumulative_verification"][0]["result"] = summary
+                check(code, data)
+        for collection in ("commands", "tests", "cumulative_verification"):
+            data = copy.deepcopy(base)
+            parent = data if collection == "cumulative_verification" else data["tasks"][0]
+            del parent[collection][0]["recorded_at"]
+            check(1, data, contains=(collection+"[0]", "recorded_at"))
+        data = copy.deepcopy(base)
+        data["tasks"][0]["tests"][0]["run_id"] = "RUN-03"
+        check(1, data, contains=("tests[0].run_id",), pipe="cp1252")
+        check(0, file=True)
+        for bad in ("key","syntax","design.md","manifest.json"):
+            check(1, bad=bad)
+        check(1, dict(base,tasks=[None]))
+        check(2, design="old layout")
+        check(2, design=table+first+second)
+        check(1, design=table+first.replace("RUN-01","RUN-09"), contains=("commands[0].planned_run_id",))
+        check(1, design=table+first.replace("自動化","手動"), contains=("commands[0].kind",))
+        for result, code in (("passed",0), ("1 passed, 0 failed, 0 skipped",0),
+                             ("FAILED",1), ("0 passed, 0 failed",1),
+                             ("1 passed, 1 skipped",1), ("unspecified output",2)):
+            for cumulative in (True,False):
+                data = copy.deepcopy(base)
+                (data["cumulative_verification"] if cumulative else data["tasks"][0]["commands"])[0]["result"] = result
+                check(code, data)
+        data = copy.deepcopy(base)
+        data["tasks"][0]["commands"][0]["result"] = "2 passed, 0 failed, 0 skipped"
+        check(2,data)
+        for key, value, code in (("evidence","1 passed",2),("run_id","RUN-03",1)):
+            data = copy.deepcopy(base)
+            data["tasks"][0]["tests"][0][key] = value
+            check(code, data)
+        data = copy.deepcopy(base)
+        item = data["tasks"][0]
+        item["tests"].append(dict(self.test))
+        check(1, data)
+        item["tests"].pop()
+        item["commands"].insert(0,dict(self.command,run_id="RED",result="failed",exit_code=1))
+        item["tests"].insert(0,dict(self.test,run_id="RED",status="failed",evidence="red report"))
+        check(0, data)
+        item["commands"][0]["workdir"] = "other"
+        check(2, data)
+        data = copy.deepcopy(base)
+        data["tasks"].append(dict(data["tasks"][0], task_id="S-02",
+            commands=[dict(self.command, run_id="QA-FINAL", planned_run_id="RUN-02")],
+            tests=[dict(self.test, test_id="T-02", run_id="QA-FINAL", evidence="report#QA-FINAL/T-02")]))
+        check(0,data,table+first+second)
+        data["tasks"][1]["tests"][0]["run_id"]="RUN-01"
+        check(1,data,table+first+second)
+        data["tasks"][1].update(status="not_started",commands=[],tests=[],changed_files=[],diff_review="not_run")
+        data.update(status="in_progress",finished_at=None,final_diff_review="not_run",cumulative_verification=[])
+        check(2,data,table+first+second)
+        for stage in ("repair","task"):
+            check(0,data,table+first+second,("--stage",stage,"--task","S-01"))
+        data["deviations"]=[dict(task_id="S-99",original_step="check",new_fact="change",
+                                 impact="none",requires_reapproval=False,resolution="recorded")]
+        check(1,data)
+        if sys.platform != "win32":
+            check(1,bad="link")
 
     def validate(self, execution, accepted, error_kind="execution"):
         for name, value in (("manifest", self.manifest), ("execution", execution)):

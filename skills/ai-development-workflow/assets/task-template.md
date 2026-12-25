@@ -28,4 +28,4 @@
 
 - 唯一寫入者與責任交還時點：{{INPUT:逐字摘錄父 Task 的 Evidence handoff。未委派寫入時，worker 只交回原始觀測及證據位置，由 controller 回填 execution.json；委派寫入時，附適用的 commands/tests/deviations 完整欄位合同及可定位 execution 範本，涵蓋型別、ID／相對路徑格式與跨欄位關聯。}}
 - 實際結果只記入 `execution.json` 中相同 Task ID；不回寫核准計畫。`recorded_at` 使用實際記錄時刻，不推算缺失的歷史時間。
-- 父計畫雜湊、allowed files 或依賴不符時停止，不自行擴張。
+- 父計畫雜湊、allowed files 或依賴不符時停止，交還協調者判定，不自行擴張。外部執行者不可自行套用 B 類。

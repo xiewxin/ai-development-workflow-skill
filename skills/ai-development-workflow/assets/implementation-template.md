@@ -28,7 +28,7 @@
 - Assign a unique observed run_id to every command attempt, including RED/GREEN retries and cumulative verification. Keep planned_run_id as the source RUN ID (null for non-test operations), and bind each test result to an existing observed command run_id.
 - Before execution, verify the external approval record and final receipt, manifest SHA, every allowlisted file SHA, finalized_at, and execution/worktree/commit policies. Complete materialization before starting a worktree-bound executor.
 - Approved Markdown and manifest are immutable: do not check off boxes or rewrite status, steps, or hashes. Provider ledger/todos are recovery indexes tied to the full plan path, package ID, and manifest SHA; reconcile their evidence to execution.json.
-- STOP for reapproval if scope, AC, interfaces, design, implementation steps, allowed files, execution mode, worktree policy, or authorization must change. Record the original step, new fact, impact, and resolution in execution.json; a Provider ruling cannot authorize such a change. Failed commands require an already approved alternative or a stop.
+- Apply the plan-package deviation rules first. Only the coordinator may accept documented A/B within existing authority. Explicit limits, read-only mode and delegated file lists remain binding. STOP for reapproval if scope, AC, interfaces, design, implementation steps, binding file restrictions, execution mode, worktree policy, or authorization must change. Record the original step, new fact, impact, and resolution in execution.json; a Provider ruling cannot authorize such a change. Keep failure evidence. For a qualifying B repair, the authorized coordinator may rerun the original command under unchanged conditions. Switching commands requires an approved, applicable alternative. Otherwise stop the affected step.
 - Use only an executor that satisfies the approved policies, including local commits, ledger recovery, and the conservative deviation rule. An incompatible Provider is ineligible.
 - Every verification command is a mechanical excerpt of its `RUN-*` entry in test-design.md, with the same workdir, command, and Expected. Resolve and compare excerpts before approval; do not maintain independent command definitions.
 - Before the first implementation change, require `git rev-parse HEAD` to equal the approved source_revision, claim the single execution receipt in the latest external approval state, then record HEAD as `execution.json.base_commit_sha`. Inventory pre-existing staged, unstaged, and untracked changes. Preserve unrelated edits; if overlapping changes cannot be distinguished safely, stop before implementation. Never restart a completed, revoked, or superseded execution; resume only the matching claimed execution ID and worktree.
@@ -56,7 +56,7 @@
 - Modify: `{{INPUT:exact/path/to/existing-file.ext}}` at `{{INPUT:symbol or verified locator}}`
 - Test: `{{INPUT:exact/path/to/test-file.ext}}`
 
-**Allowed files:** `{{INPUT:列出本 Task 唯一允許修改的精確路徑}}`
+**Allowed files:** `{{INPUT:列出本 Task 的精確路徑，標明一般清單或明示排他限制}}`
 
 **Interfaces:**
 - Consumes: `{{INPUT:完整 signature、schema 或前置 Task 產物；無則寫 None}}`
@@ -108,9 +108,9 @@ Expected: PASS with the same observable behavior.
 
 - [ ] **Step 6: Review the task diff**
 
-Run: `git status --short --untracked-files=all && git diff -- {{INPUT:space-separated allowed files}} && git diff --cached -- {{INPUT:space-separated allowed files}}`
+Run: `git status --short --untracked-files=all && git diff && git diff --cached`
 
-Expected: only this Task's allowed files changed; every hunk maps to `S-01`, `AC-01`, or `T-01`; no secrets or unrelated edits. Compare against the recorded Task-start HEAD and inventory, including any already committed Task changes on resume. Read each new untracked allowed file in full, since neither diff command shows it; do not stage files merely to make them visible. Preserve pre-existing unrelated changes and stop if attribution is unclear. Verify each layering and naming constraint stated for this Task. Record review passed only after staged, unstaged and new-file content have all been inspected.
+Expected: account for all Task changes against the list and any documented A/B evidence; every hunk maps to `S-01`, `AC-01`, or `T-01`; no secrets or unrelated edits. Compare against the recorded Task-start HEAD and inventory, including any already committed Task changes on resume. Read each new untracked file in full, since neither diff command shows it; do not stage files merely to make them visible. Preserve pre-existing unrelated changes and stop if attribution is unclear. Verify each layering and naming constraint stated for this Task. Record review passed only after staged, unstaged and new-file content have all been inspected.
 
 - [ ] **Step 7: Record task evidence, optionally commit, then bind the commit**
 
@@ -119,11 +119,11 @@ Update: `execution.json` Task `S-01` with actual commands, timestamps, tests, ev
 If and only if `commit_policy=task-local-commits`:
 
 ```bash
-git add {{INPUT:exact allowed paths}}
+git add {{INPUT:exact authorized paths including any qualifying B files for coordinator review}}
 git commit -m "{{INPUT:exact local commit message}}"
 ```
 
-Expected: one local commit containing only the allowed files. This does not authorize push or PR creation.
+Expected: one local commit containing only verified, authorized Task files. This does not authorize push or PR creation.
 
 After the command succeeds, read `git rev-parse HEAD` and update only `execution.json` Task `S-01.commit_sha` with that observed SHA. If no commit is authorized, retain `null`.
 
@@ -145,13 +145,13 @@ Expected: `{{INPUT:完整套件、lint、build 與 publication checks 的精確�
 
 - [ ] **Review the complete diff**
 
-Run: `git diff --check {{INPUT:execution.base_commit_sha}} && git status --short && git diff {{INPUT:execution.base_commit_sha}} -- {{INPUT:all approved paths}}`
+Run: `git diff --check {{INPUT:execution.base_commit_sha}} && git status --short --untracked-files=all && git diff {{INPUT:execution.base_commit_sha}} && git diff --cached && git diff`
 
-Expected: no whitespace errors; review includes committed, staged, and unstaged changes since the recorded base; all implementation hunks map to `AC-*／S-*／T-*`. Compare status with the initial inventory and inspect every new untracked allowed file separately, since git diff omits it; do not add files merely to make them visible in the diff. Preserve and exclude pre-existing unrelated edits from this delivery claim.
+Expected: no whitespace errors; review includes committed, staged, and unstaged changes since the recorded base; all implementation hunks map to `AC-*／S-*／T-*`. Compare status with the initial inventory and inspect every new untracked file separately, including any qualifying B files, since git diff omits it; do not add files merely to make them visible in the diff. Preserve and exclude pre-existing unrelated edits from this delivery claim.
 
 - [ ] **Create the final local commit only when authorized**
 
-If and only if `commit_policy=final-local-commit`, stage exactly the approved implementation paths, create the planned local commit, verify it with `git show --stat --oneline HEAD`, and record the observed SHA in `execution.json.final_commit_sha`. Otherwise do not commit. Push and PR creation remain separately authorized.
+If and only if `commit_policy=final-local-commit`, stage only verified and authorized implementation paths, including any qualifying B files verified by the coordinator, create the planned local commit, verify it with `git show --stat --oneline HEAD`, and record the observed SHA in `execution.json.final_commit_sha`. Otherwise do not commit. Push and PR creation remain separately authorized.
 
 - [ ] **Finalize execution evidence**
 
