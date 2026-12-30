@@ -14,6 +14,16 @@ class ReviewContractTest(unittest.TestCase):
         """讀取 Skill 內指定的 UTF-8 文件。"""
         return (SKILL_ROOT / relative).read_text(encoding="utf-8")
 
+    def test_effective_ci_and_language_by_use(self) -> None:
+        """工程複審須核對實際檢查來源與適用範圍。"""
+        review = self.read("references/git-diff-review.md")
+        for term in ("生效的 CI", "外部設定", "目標分支", "淨變更", "排除", "未驗證", "不觸發"):
+            self.assertIn(term, review)
+        self.assertIn("../SKILL.md#語言選擇規則", review)
+        language = self.read("SKILL.md").split("## 語言選擇規則")[1].split("## ")[0]
+        for term in ("相同用途", "使用者文案", "註解", "測試失敗提示", "日誌", "產生器"):
+            self.assertIn(term, language)
+
     def test_query_performance_checks_share_one_contract(self) -> None:
         """規劃、實作與審查必須連到同一份可定位的查詢驗證規則。"""
         anchor = "本機查詢效能驗證"
